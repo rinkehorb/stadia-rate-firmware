@@ -6,29 +6,28 @@ new firmware image. This tool only *builds* firmware; it never flashes anything
 to a controller. How the resulting ``.bin`` is installed depends on the user's
 own system and tooling, and is intentionally out of scope here.
 
-Stick modes
------------
-none  No stick processing at all. Keeps the stock envelope and slope; only the
-      rate ladder and rumble fix are applied. For users happy with the stock
-      stick feel.
-A     Radial dead zone + stretch back to a 127 circle. Centre slack is removed,
-      but the square envelope is rounded off at the corners.
-B     Plain radial dead zone, no stretch. Keeps the stock square envelope and
-      slope; the travel inside the dead zone is eaten.
-C     ikun-style square-boundary stretch. Keeps the square envelope and restores
-      the centre travel. Largest code size; may not fit the payload hole.
+Decision tree (interactive wizard)
+----------------------------------
+1) Block centre drift with a dead zone?
+   no  -> none: passthrough, stock envelope and slope; only rate ladder + rumble fix.
+   yes -> pick radius 0..15, then:
+          a) Hard snap  -> B: plain dead zone, raw passes through, keeps stock square.
+          b) Smooth ramp -> stretch to restore travel:
+                 round  envelope -> A (corners rounded off)
+                 square envelope -> C (over size limit, unavailable)
 
 Dead zone radius: 0..15 raw counts inside which the stick is treated as centred.
-Ignored for mode ``none``.
+Ignored for mode ``none``. Use ``f<fraction>`` to convert a Web Gamepad axis
+reading in [-1, 1]: count = round(|fraction| * 127).
 
 Usage
 -----
-Interactive menu:
+Interactive wizard:
     python3 make_firmware.py
 
 Non-interactive:
     python3 make_firmware.py --mode B --radius 12
-    python3 make_firmware.py --mode C --radius 15 --base path/to/retail.bin \
+    python3 make_firmware.py --mode A --radius 15 --base path/to/retail.bin \
         --output dist/my.bin
 
 Builder backend
@@ -63,9 +62,9 @@ BASE_CANDIDATES = [
 
 MODES = {
     "none": "passthrough, no stick processing",
-    "A": "radial dead zone + circle stretch (rounds corners)",
-    "B": "plain radial dead zone, keeps stock square envelope",
-    "C": "square-boundary stretch (keeps square + restores travel) -- over size limit, unavailable",
+    "B": "hard snap: plain dead zone, raw passes through, keeps stock square",
+    "A": "smooth ramp: dead zone + round envelope stretch",
+    "C": "smooth ramp: dead zone + square envelope stretch (over size limit, unavailable)",
 }
 
 # Measured payload size (bytes) at radius 15 with zig 0.15.2 -Oz. Radius is a
@@ -155,27 +154,65 @@ def build_wsl(base: Path, out: Path, mode: str, radius: int,
 
 
 # ----------------------------------------------------------------- interaction
-def ask_mode() -> str:
-    print("\nSelect stick mode:")
-    keys = list(MODES)
-    for i, key in enumerate(keys, 1):
-        print(f"  {i}) {key:<5} {MODES[key]}")
+def _ask_yes_no(prompt: str, default: bool) -> bool:
+    default_txt = "Y/n" if default else "y/N"
     while True:
-        pick = input("mode [1-%d, default 2/B]: " % len(keys)).strip() or "2"
-        if pick.isdigit() and 1 <= int(pick) <= len(keys):
-            return keys[int(pick) - 1]
-        if pick in MODES:
-            return pick
+        ans = input(f"{prompt} [{default_txt}]: ").strip().lower()
+        if not ans:
+            return default
+        if ans in ("y", "yes"):
+            return True
+        if ans in ("n", "no"):
+            return False
+        print("  please answer y or n")
 
 
-def ask_radius(mode: str) -> int:
-    if mode == "none":
-        return 0
+def ask_radius() -> int:
+    """Dead zone radius 0..15.
+
+    Accepts a raw count (e.g. ``13``), or ``f<fraction>`` where fraction is the
+    Web Gamepad axis reading in [-1, 1]; the count is round(|fraction| * 127).
+    """
     while True:
-        raw = input("dead zone radius 0..15 [default 15]: ").strip() or "15"
-        if raw.isdigit() and 0 <= int(raw) <= 15:
-            return int(raw)
-        print("  must be 0..15")
+        raw = input("dead zone radius 0..15 (or f<web-axis>, e.g. f0.10) [default 15]: ").strip() or "15"
+        try:
+            if raw.lower().startswith("f"):
+                frac = float(raw[1:])
+                val = round(abs(frac) * 127)
+            else:
+                val = int(raw)
+        except ValueError:
+            print("  invalid number")
+            continue
+        if 0 <= val <= 15:
+            return val
+        print("  must be 0..15 (or fraction that maps into 0..15)")
+
+
+def ask_wizard() -> tuple[str, int]:
+    # Step 1: block the centre drift at all?
+    if not _ask_yes_no("Block the centre stick drift with a dead zone?", default=True):
+        return "none", 0
+
+    radius = ask_radius()
+
+    # Step 2: outside the zone, hard snap or smooth ramp?
+    print("\nOutside the dead zone, how should the stick respond?")
+    print("  a) Hard snap - raw passes through unchanged, keeps the stock square slope")
+    print("  b) Smooth ramp - restore the centre travel, then pick the envelope shape")
+    pick = input("choice [a/b, default a]: ").strip().lower() or "a"
+    if pick == "a":
+        return "B", radius
+
+    # Step 3 (smooth ramp only): round or square envelope.
+    print("\nEnvelope shape after stretching:")
+    print("  i) Round  - circle stretch, diagonal corners are rounded off  -> A")
+    print("  ii) Square - square stretch, diagonal kept                      -> C (unavailable)")
+    shape = input("envelope [i/ii, default i]: ").strip().lower() or "i"
+    if shape == "ii":
+        print("  Square (C) currently exceeds the payload size limit; using round (A) instead.")
+        return "A", radius
+    return "A", radius
 
 
 def default_out(mode: str, radius: int) -> Path:
@@ -197,8 +234,11 @@ def main() -> int:
     parser.add_argument("--wsl-data", default=WSL_DATA_DIR)
     args = parser.parse_args()
 
-    mode = args.mode or ask_mode()
-    radius = args.radius if args.radius is not None else ask_radius(mode)
+    if args.mode:
+        mode = args.mode
+        radius = args.radius if args.radius is not None else (0 if mode == "none" else ask_radius())
+    else:
+        mode, radius = ask_wizard()
     if not 0 <= radius <= 15:
         parser.error("radius must be 0..15")
 

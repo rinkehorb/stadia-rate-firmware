@@ -14,7 +14,7 @@ Google Stadia 手柄（rev. A / PVT 可刷批次）的固件改造与选型研�
 
 蓝牙侧对照：RATE-B 124.6 Hz vs 原厂 vibfix 125.6 Hz，分布形态同构，**补丁对蓝牙零影响**。
 
-在 RATE-B 之上还有一套**可配置摇杆变体**（`rate-firmware/src-dz/` + `make_firmware.py`）：编译期选 `none` / `A` / `B` / `C` 四种摇杆几何，死区半径 0–15 原始计数。有线 `usb_send` 与蓝牙 `ble_send` 两条链路都挂处理钩子，扳机 `[8][9]`、按键、HID 身份、音频描述符都不碰。当前实机是 `A` 方案（径向死区 + 按 127 圆拉伸归一化）。四种模式的几何取舍、payload 余量与 C 方案的塞不下问题见 `docs/项目全景与选型对比.md` 12.6 节。
+在 RATE-B 之上还有一套**可配置摇杆变体**（`rate-firmware/src-dz/` + `make_firmware.py`）：编译期选 `none` / `A` / `B` / `C` 四种摇杆几何，死区半径 0–15 原始计数。有线 `usb_send` 与蓝牙 `ble_send` 两条链路都挂处理钩子，扳机 `[8][9]`、按键、HID 身份、音频描述符都不碰。构建工具是**决策树向导**（是否屏蔽中心 → 半径 → 硬跳变 B / 柔和拉伸 A 或 C），完整流程见 `rate-firmware/使用说明.md`。当前实机是 `B` 方案（纯径向死区、不拉伸，保原厂方形包络与斜率）；`A`（圆拉伸）为留档。四种模式的几何取舍、payload 余量与 C 方案的塞不下问题见 `docs/项目全景与选型对比.md` 12.6 节。
 
 ## 这是什么，不是什么
 
@@ -33,8 +33,9 @@ Google Stadia 手柄（rev. A / PVT 可刷批次）的固件改造与选型研�
 │   ├── README.md                    # 构建与刷写说明
 │   ├── src/                         # RATE-B：bruce_direct.c/.ld、build.py、config_tables.h、stadia_rate.c/.h
 │   ├── src-dz/                      # 可配置摇杆变体：stadia_dz.c/.h + build.py（--mode/--radius）
-│   ├── make_firmware.py             # 一键构建：菜单或 --mode/--radius，只构建不刷机
-│   ├── dist/                        # 构建产物：bruce_pvt_a-r15 / b-r15 / none
+│   ├── make_firmware.py             # 一键构建：决策树向导或 --mode/--radius，只构建不刷机
+│   ├── 使用说明.md                   # 向导流程、四方案对照、半径换算（中文）
+│   ├── dist/                        # 构建产物：bruce_pvt_b-r15（当前实机）/ a-r15 / none
 │   └── bruce_pvt_rate_stadia.rate-b.bin   # RATE-B 镜像留档
 ├── tools/                           # 探针与统计工具
 │   ├── hid_rate.py / hid_gaps.py / probe_hid.py / hid_enum.py
@@ -57,15 +58,15 @@ python rate-firmware/src/build.py bruce_pvt_a_prod_signed.bin out.bin
 
 构建脚本会先断言输入镜像的 SHA-256 为 `466ddd2d…5507a3`（PVT 原厂），不是该镜像直接拒绝，避免在错误基线上打补丁。
 
-要带摇杆死区，用 `make_firmware.py`（它同样校验原厂哈希，模式超限在编译前拦下）：
+要带摇杆死区，用 `make_firmware.py`（它同样校验原厂哈希，模式超限在编译前拦下）。不带参数就是决策树向导，逐条问：是否屏蔽中心 → 半径 → 出圈要硬跳变还是柔和拉伸：
 
 ```bash
-python rate-firmware/make_firmware.py                          # 交互菜单选模式与半径
+python rate-firmware/make_firmware.py                          # 交互向导（按提示选）
 python rate-firmware/make_firmware.py --mode B --radius 12     # 非交互
 python rate-firmware/make_firmware.py --mode A --radius 15 --output dist/my.bin
 ```
 
-产物落在 `rate-firmware/dist/`，命名 `bruce_pvt_<模式>-r<半径>_stadia.bin`。
+半径填 0–15 计数，也可以填 `f0.10`：按网页 Gamepad 读数（−1～1）×127 换算，方便照着测试页读数定死区。产物落在 `rate-firmware/dist/`，命名 `bruce_pvt_<模式>-r<半径>_stadia.bin`。
 
 测频率与停顿（手柄连上后）：
 
