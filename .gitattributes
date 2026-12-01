@@ -1,0 +1,18 @@
+* text=auto
+
+# 固件镜像与二进制：不做文本 diff / 不转换换行
+*.bin  binary
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.dll  binary
+*.sys  binary
+*.exe  binary
+
+# 源码与脚本
+*.c      text
+*.h      text
+*.py     text
+*.md     text
+*.txt    text
+*.sh     text eol=lf
