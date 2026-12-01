@@ -1,4 +1,4 @@
-# rate-firmware — RATE-B
+# rate-firmware — RATE-B 与可配置摇杆变体（DZ）
 
 在原厂 Stadia 固件上打补丁，只加有线回报率档位，不改变设备身份。
 
@@ -35,9 +35,38 @@ python src/build.py bruce_pvt_a_prod_signed.bin out.bin
 
 热键 `Guide(Stadia) + 方向上/下` 切档：改周期 → 写持久化 key `XusbRate` → stop/start USB 重枚举 → 双马达 90 ms 脉冲反馈。开机时 `usb_init` 读回上次档位。
 
+## 摇杆变体（src-dz + make_firmware.py）
+
+`src-dz/` 在 RATE-B 上叠加可选摇杆处理，编译期用 `STADIA_DZ_MODE` / `STADIA_DZ_RADIUS` 选择。有线 `usb_send` 与蓝牙 `ble_send` 都挂处理钩子；扳机 `[8][9]`、按键、HID 身份、音频描述符不动。
+
+| 模式 | 几何行为 | payload (r15) | 状态 |
+|---|---|---|---|
+| `none` | 摇杆原样透传 | 1914 B | 可构建 |
+| `B` | 纯径向死区、不拉伸，保原厂方形包络与斜率 | 1978 B | 可构建 |
+| `A` | 径向死区 + 按 127 圆线性拉伸，对角被压成内切圆 | 2106 B | 可构建（当前实机） |
+| `C` | ikun 式方形边界拉伸，保方形并补中心行程 | 2186 B | ❌ 超 payload 孔 2112 B，需先瘦身 |
+
+构建（`make_firmware.py` 只产 `.bin`，不含刷机步骤）：
+
+```bash
+python make_firmware.py                        # 交互菜单
+python make_firmware.py --mode B --radius 12   # 非交互
+```
+
+产物落 `dist/`，命名 `bruce_pvt_<模式>-r<半径>_stadia.bin`。工具先校验原厂镜像 SHA-256，模式超限在编译前拦下；无工具链时回退 WSL。几何对照与 C 方案阻塞点分析见 `docs/项目全景与选型对比.md` 12.6 节。
+
 ## 产物
 
-`bruce_pvt_rate_stadia.rate-b.bin`：当前实机验证过的镜像，SHA-256 `d464d3e0…`（完整值见 `docs/项目全景与选型对比.md` 第十二节）。
+`bruce_pvt_rate_stadia.rate-b.bin`：RATE-B 镜像（仅回报率、无死区），SHA-256 `d464d3e0…`。
+`dist/` 三个构建产物（r15 死区半径）：
+
+| 文件 | 方案 | SHA-256 前 16 位 |
+|---|---|---|
+| `dist/bruce_pvt_a-r15_stadia.bin` | A（径向+圆拉伸），当前实机 | `4cc7010cb42c47c1` |
+| `dist/bruce_pvt_b-r15_stadia.bin` | B（纯径向，不拉伸） | `97d4d2a643f3812b` |
+| `dist/bruce_pvt_none_stadia.bin` | none（摇杆原样） | `ae29f6acb3910ed7` |
+
+完整哈希与全部镜像（含上游原厂 / vibfix / xbox）见 `docs/项目全景与选型对比.md` 第十二节末尾的对照表。
 
 刷写前须知：
 

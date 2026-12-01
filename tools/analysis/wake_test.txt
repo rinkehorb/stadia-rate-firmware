@@ -1,0 +1,21 @@
+[A] still 6s
+
+===== 静置稳态 =====
+axis   min  max    lo    hi  samples   nearest nonzero offsets
+LX   (none)
+LY   (none)
+RX   (none)
+RY   (none)
+
+===== 中心空洞（偏移 1..40 是否真的出现过） =====
+
+[B] active sweep 6s
+
+===== 扫描全程 =====
+axis   min  max    lo    hi  samples   nearest nonzero offsets
+LX   (none)
+LY   (none)
+RX   (none)
+RY   (none)
+
+===== 中心空洞（偏移 1..40 是否真的出现过） =====

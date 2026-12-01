@@ -1,0 +1,22 @@
+[A] idle 25s
+[B] move
+
+===== idle distribution (count per offset) =====
+LX: [(0, 3), (14, 1), (15, 2), (16, 3), (17, 2), (18, 2), (19, 1), (20, 1), (21, 1), (23, 1), (24, 1), (25, 2)] ...
+     distinct=96 total=3669
+LY: [(-4, 67), (-3, 25), (-2, 3515), (-1, 8), (0, 5), (1, 2), (2, 2), (3, 4), (4, 3), (5, 2), (6, 24), (7, 12)]
+     distinct=12 total=3669
+RX: [(0, 3669)]
+     distinct=1 total=3669
+RY: [(0, 3669)]
+     distinct=1 total=3669
+
+===== move distribution, |offset| <= 40 =====
+LX: 
+     distinct=0 total=0
+LY: 
+     distinct=0 total=0
+RX: 
+     distinct=0 total=0
+RY: 
+     distinct=0 total=0

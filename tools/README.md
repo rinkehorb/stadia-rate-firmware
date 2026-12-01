@@ -23,7 +23,7 @@
 
 ## flash
 
-刷机分步脚本，按顺序执行：`step2b_rompatch.sh` → `step3_flashloader.sh` → `step5b_flash_rateb.sh`（回滚换 `step5_flash_ratea.sh` 的镜像为原厂）。路径由环境变量控制：
+刷机分步脚本，按顺序执行：`step2b_rompatch.sh` → `step3_flashloader.sh` → `step5b_flash_rateb.sh`（RATE-B）或 `step5c_flash_dz.sh`（DZ 摇杆变体）；回滚换 `step5_flash_ratea.sh` 的镜像为原厂。路径由环境变量控制：
 
 ```bash
 export STADIA_UPSTREAM=$HOME/stadia     # 你的上游工具链副本根目录
@@ -31,7 +31,7 @@ export STADIA_UPSTREAM=$HOME/stadia     # 你的上游工具链副本根目录
 
 脚本本身**不含**上游代码，只调用 `stadiatool` 与 `nxp-sdp-overrun`（见根 `NOTICE.md`）。签名绕过必须走 Linux hidraw，Windows HID 栈会拦掉 overrun 用的非法 report id。
 
-## analysis
+## analysis — 静态核对与反汇编
 
 对固件镜像做静态核对与反汇编，镜像路径由命令行传入：
 
@@ -39,11 +39,29 @@ export STADIA_UPSTREAM=$HOME/stadia     # 你的上游工具链副本根目录
 |---|---|
 | `diff_img.py` | 逐字节比对两张镜像，按连续性归组差异块 |
 | `verify_tables.py` | 核对 80B / 204B / 287B 三张配置描述符在补丁产物中是否原样保留 |
-| `disasm_hook.py` | 解析 payload 入口表 8 个钩子地址并列出 |
-| `disasm_sched.py` / `disasm_vt.py` | 反汇编调度与虚表相关函数 |
+| `check_patches.py` | 校验死区镜像的各个补丁点是否落在预期位置 |
+| `disasm_hook.py` / `find_table_refs.py` | 解析 payload 入口表 8 个钩子地址；找出加载各槽位的代码 |
+| `disasm_sched.py` / `disasm_vt.py` / `disasm_range.py` | 反汇编调度、虚表、任意地址区间 |
 | `find_callers2.py` | 扫描 Thumb BL 找出目标函数的所有调用点 |
+| `check_slots.py` / `sel_flags.py` | 检查钩子槽位与选择器标志位 |
 
-依赖 `capstone`（反汇编用）。
+## analysis — 摇杆与扳机测量
+
+采集原始字节、判定死区与行程，产物是 CSV/TXT 数据文件（同目录留档）：
+
+| 脚本 | 用途 |
+|---|---|
+| `stick_probe.py` / `stick_probe2.py` | 量化摇杆原始字节分布：静置噪声与全程扫描偏差直方图 |
+| `stick_ramp.py` | 干净测试：静置基准值，然后极慢速线性推到满程 |
+| `stick_hist.py` | 原始字节直方图 + 时间序列，分离"手速慢"与"固件跳变" |
+| `stick_capture_live.py` | 长时采集，能扛住拔插重连 |
+| `idle_series.py` | 静置采集：逐轴直方图与时间序列 |
+| `trigger_probe.py` | 采集 LT/RT 扳机原始行程随时间的变化 |
+| `analyze_series.py` | 从采集序列重建摇杆轨迹：回报率、驻留时长、路径 |
+| `sim_deadzone.py` | 用整数运算复刻固件死区映射，校验映射结果 |
+| `compare_geo.py` | 在方形包络上对比三种摇杆几何 |
+
+数据文件（`ramp_series.csv`、`trigger_series.csv`、`stick_*.txt` 等）是当时采集的原始结果，根目录另有一份 `ramp_series.csv`。依赖 `capstone`（反汇编用）。
 
 ## 依赖
 
