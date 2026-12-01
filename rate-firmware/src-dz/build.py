@@ -9,7 +9,7 @@ Input: the unmodified PVT retail image ``bruce_pvt_a_prod_signed.bin``.
 
     pip install -r requirements.txt
     python3 build.py bruce_pvt_a_prod_signed.bin [output.bin] \\
-        [--mode none|A|B|C] [--radius 0..15]
+        [--mode none|A|B|C] [--radius 0..20]
 """
 from __future__ import annotations
 
@@ -199,11 +199,11 @@ def main() -> int:
                         help="stick geometry: none=passthrough, A=circle stretch, "
                              "B=plain deadzone, C=square stretch (default: A)")
     parser.add_argument("--radius", type=int, default=15,
-                        help="radial dead zone in raw counts, 0..15 (default: 15)")
+                        help="radial dead zone in raw counts, 0..20 (default: 15)")
     args = parser.parse_args()
 
-    if not 0 <= args.radius <= 15:
-        parser.error("radius must be 0..15")
+    if not 0 <= args.radius <= 20:
+        parser.error("radius must be 0..20")
     mode = MODE_MAP[args.mode]
 
     base = Path(args.base).read_bytes()

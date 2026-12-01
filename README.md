@@ -14,7 +14,7 @@ Google Stadia 手柄（rev. A / PVT 可刷批次）的固件改造与选型研�
 
 蓝牙侧对照：RATE-B 124.6 Hz vs 原厂 vibfix 125.6 Hz，分布形态同构，**补丁对蓝牙零影响**。
 
-在 RATE-B 之上还有一套**可配置摇杆变体**（`rate-firmware/src-dz/` + `make_firmware.py`）：编译期选 `none` / `A` / `B` / `C` 四种摇杆几何，死区半径 0–15 原始计数。有线 `usb_send` 与蓝牙 `ble_send` 两条链路都挂处理钩子，扳机 `[8][9]`、按键、HID 身份、音频描述符都不碰。构建工具是**决策树向导**（是否屏蔽中心 → 半径 → 硬跳变 B / 柔和拉伸 A 或 C），完整流程见 `rate-firmware/使用说明.md`。四种模式当前全部可构建，payload 分别为 1343 / 1399 / 1527 / 1607 B（上限 2112 B），几何取舍见 `docs/项目全景与选型对比.md` 12.6 节。
+在 RATE-B 之上还有一套**可配置摇杆变体**（`rate-firmware/src-dz/` + `make_firmware.py`）：编译期选 `none` / `A` / `B` / `C` 四种摇杆几何，死区半径 0–20 原始计数（默认 15）。有线 `usb_send` 与蓝牙 `ble_send` 两条链路都挂处理钩子，扳机 `[8][9]`、按键、HID 身份、音频描述符都不碰。构建工具是**决策树向导**（是否屏蔽中心 → 半径 → 硬跳变 B / 柔和拉伸 A 或 C），完整流程见 `rate-firmware/使用说明.md`。四种模式当前全部可构建，payload 分别为 1343 / 1399 / 1527 / 1607 B（上限 2112 B），几何取舍见 `docs/项目全景与选型对比.md` 12.6 节。
 
 **当前实机是 `C`（方形拉伸 + r15，`93497a29…`）**：保方形包络、补回中心行程，轴向与对角都能打满，静止回中 128，插耳机切 204/287 音频表后 1000Hz 与枚举均正常。`C` 之所以能塞进 payload，是因为把三张原厂配置描述符表（571 B）改成**直接引用原厂 flash 地址**（`0x6011E45A` / `0x6011E4D2` / `0x6011E59E`）而非内嵌，钩子运行时拷到 RAM 缓冲再改 interval；这条路径已在实机上验过。
 
@@ -68,7 +68,7 @@ python rate-firmware/make_firmware.py --mode B --radius 12     # 非交互
 python rate-firmware/make_firmware.py --mode A --radius 15 --output dist/my.bin
 ```
 
-半径填 0–15 计数，也可以填 `f0.10`：按网页 Gamepad 读数（−1～1）×127 换算，方便照着测试页读数定死区。产物落在 `rate-firmware/dist/`，命名 `bruce_pvt_<模式>-r<半径>_stadia.bin`。
+半径填 0–20 计数（默认 15），也可以填 `f0.10`：按网页 Gamepad 读数（−1～1）×127 换算，方便照着测试页读数定死区。产物落在 `rate-firmware/dist/`，命名 `bruce_pvt_<模式>-r<半径>_stadia.bin`。
 
 测频率与停顿（手柄连上后）：
 
