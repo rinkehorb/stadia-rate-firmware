@@ -7,6 +7,7 @@
 | 脚本 | 用途 |
 |---|---|
 | `hid_rate.py [秒数] [vid] [pid]` | 阻塞读口径统计真实到达频率：双口径速率、间隔分桶、BLE 成批投递分析。默认 `18d1:9400` |
+| `hid_rate_nb.py [秒数] [vid] [pid]` | 非阻塞紧循环打时间戳：本手柄的阻塞读不一定返回，用轮询口径统计间隔更准（C/r15 验收用的就是它） |
 | `hid_gaps.py [秒数] [阈值ms]` | 停顿诊断：列出所有超过阈值的间隙、发生时刻、累计损失，并给出扣停顿后的稳态速率 |
 
 `hid_rate.py` 用阻塞 read + 超时打时间戳，不做轮询 sleep——1 ms 级的间隔用轮询会被量化成轮询粒度，读数虚高。
@@ -44,6 +45,7 @@ export STADIA_UPSTREAM=$HOME/stadia     # 你的上游工具链副本根目录
 | `disasm_sched.py` / `disasm_vt.py` / `disasm_range.py` | 反汇编调度、虚表、任意地址区间 |
 | `find_callers2.py` | 扫描 Thumb BL 找出目标函数的所有调用点 |
 | `check_slots.py` / `sel_flags.py` | 检查钩子槽位与选择器标志位 |
+| `measure_payload.sh` | 对 `none`/`B`/`A`/`C` 四个模式各编译一次，`readelf` 报 `.payload` 实际字节数，用来盯 payload 余量 |
 
 ## analysis — 摇杆与扳机测量
 
@@ -60,6 +62,8 @@ export STADIA_UPSTREAM=$HOME/stadia     # 你的上游工具链副本根目录
 | `analyze_series.py` | 从采集序列重建摇杆轨迹：回报率、驻留时长、路径 |
 | `sim_deadzone.py` | 用整数运算复刻固件死区映射，校验映射结果 |
 | `compare_geo.py` | 在方形包络上对比三种摇杆几何 |
+| `diag_probe.py [秒数]` | 对角帧探针：只打印两轴偏移都 ≥100 的帧，确认方形包络下对角不会被削 |
+| `capture_c_idle.txt` / `capture_c_full.txt` | C/r15 实机验收的原始采集记录（静置 15 s、全行程 20 s） |
 
 数据文件（`ramp_series.csv`、`trigger_series.csv`、`stick_*.txt` 等）是当时采集的原始结果，根目录另有一份 `ramp_series.csv`。依赖 `capstone`（反汇编用）。
 

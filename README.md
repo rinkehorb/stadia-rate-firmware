@@ -14,7 +14,9 @@ Google Stadia 手柄（rev. A / PVT 可刷批次）的固件改造与选型研�
 
 蓝牙侧对照：RATE-B 124.6 Hz vs 原厂 vibfix 125.6 Hz，分布形态同构，**补丁对蓝牙零影响**。
 
-在 RATE-B 之上还有一套**可配置摇杆变体**（`rate-firmware/src-dz/` + `make_firmware.py`）：编译期选 `none` / `A` / `B` / `C` 四种摇杆几何，死区半径 0–15 原始计数。有线 `usb_send` 与蓝牙 `ble_send` 两条链路都挂处理钩子，扳机 `[8][9]`、按键、HID 身份、音频描述符都不碰。构建工具是**决策树向导**（是否屏蔽中心 → 半径 → 硬跳变 B / 柔和拉伸 A 或 C），完整流程见 `rate-firmware/使用说明.md`。当前实机仍是**旧内嵌表版** `B`（纯径向死区、不拉伸，保原厂方形包络与斜率）；`A`（圆拉伸）为留档。**本分支 `dz-c-flash-table-ref` = 引用原厂表版**：三张原厂配置描述符表不再内嵌，改为直接引用 flash 地址（`0x6011E45A` / `0x6011E4D2` / `0x6011E59E`），payload 省 571 B。好处是 `C`（方形拉伸）从 2186 B（超 74 B）降到 1607 B、可构建；`none`/`B`/`A` 也一并降到 1343/1399/1527 B。**代价**：钩子要运行时从 flash 拷表到 RAM 再改 interval，这条路径尚未实机复核（重点看插耳机切 204/287 表时音频是否正常）；四份产物均未刷入实机。主分支保留已验证的内嵌表版，`C` 在主分支编不出。四种模式的几何取舍见 `docs/项目全景与选型对比.md` 12.6 节。
+在 RATE-B 之上还有一套**可配置摇杆变体**（`rate-firmware/src-dz/` + `make_firmware.py`）：编译期选 `none` / `A` / `B` / `C` 四种摇杆几何，死区半径 0–15 原始计数。有线 `usb_send` 与蓝牙 `ble_send` 两条链路都挂处理钩子，扳机 `[8][9]`、按键、HID 身份、音频描述符都不碰。构建工具是**决策树向导**（是否屏蔽中心 → 半径 → 硬跳变 B / 柔和拉伸 A 或 C），完整流程见 `rate-firmware/使用说明.md`。四种模式当前全部可构建，payload 分别为 1343 / 1399 / 1527 / 1607 B（上限 2112 B），几何取舍见 `docs/项目全景与选型对比.md` 12.6 节。
+
+**当前实机是 `C`（方形拉伸 + r15，`93497a29…`）**：保方形包络、补回中心行程，轴向与对角都能打满，静止回中 128，插耳机切 204/287 音频表后 1000Hz 与枚举均正常。`C` 之所以能塞进 payload，是因为把三张原厂配置描述符表（571 B）改成**直接引用原厂 flash 地址**（`0x6011E45A` / `0x6011E4D2` / `0x6011E59E`）而非内嵌，钩子运行时拷到 RAM 缓冲再改 interval；这条路径已在实机上验过。
 
 ## 这是什么，不是什么
 
@@ -32,13 +34,13 @@ Google Stadia 手柄（rev. A / PVT 可刷批次）的固件改造与选型研�
 ├── rate-firmware/
 │   ├── README.md                    # 构建与刷写说明
 │   ├── src/                         # RATE-B：bruce_direct.c/.ld、build.py、config_tables.h、stadia_rate.c/.h
-│   ├── src-dz/                      # 可配置摇杆变体：stadia_dz.c/.h + build.py（--mode/--radius）
+│   ├── src-dz/                      # 可配置摇杆变体：stadia_dz.c/.h + bruce_direct.c + config_tables.h（原厂表地址宏）
 │   ├── make_firmware.py             # 一键构建：决策树向导或 --mode/--radius，只构建不刷机
 │   ├── 使用说明.md                   # 向导流程、四方案对照、半径换算（中文）
-│   ├── dist/                        # 构建产物（本分支为引用表版）：b-r15 / c-r15 / a-r15 / none
+│   ├── dist/                        # 构建产物：bruce_pvt_c-r15（当前实机）/ b-r15 / a-r15 / none
 │   └── bruce_pvt_rate_stadia.rate-b.bin   # RATE-B 镜像留档
 ├── tools/                           # 探针与统计工具
-│   ├── hid_rate.py / hid_gaps.py / probe_hid.py / hid_enum.py
+│   ├── hid_rate.py / hid_rate_nb.py / hid_gaps.py / probe_hid.py / hid_enum.py
 │   ├── enumerate.py / list_usb.py / wsl_lsus.sh
 │   ├── flash/                       # 刷机分步 shell（step2b / 3 / 5 / 5b / 5c）
 │   └── analysis/                    # 反汇编核对 + 摇杆/扳机测量

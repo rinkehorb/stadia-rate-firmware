@@ -42,9 +42,9 @@ python src/build.py bruce_pvt_a_prod_signed.bin out.bin
 | 模式 | 几何行为 | payload (r15) | 状态 |
 |---|---|---|---|
 | `none` | 摇杆原样透传 | 1343 B | 可构建 |
-| `B` | 纯径向死区、不拉伸，保原厂方形包络与斜率 | 1399 B | 可构建（本分支引用表版；实机仍是旧内嵌表版） |
+| `B` | 纯径向死区、不拉伸，保原厂方形包络与斜率 | 1399 B | 可构建 |
 | `A` | 径向死区 + 按 127 圆线性拉伸，对角被压成内切圆 | 1527 B | 可构建（留档） |
-| `C` | ikun 式方形边界拉伸，保方形并补中心行程 | 1607 B | ✅ 可构建（主分支内嵌表版为 2186 B，超 74 B 编不出） |
+| `C` | ikun 式方形边界拉伸，保方形并补中心行程 | 1607 B | 可构建（**当前实机**，已实机验收） |
 
 构建（`make_firmware.py` 只产 `.bin`，不含刷机步骤）。不带参数即决策树向导：是否屏蔽中心 → 半径 → 硬跳变（B）或柔和拉伸（圆 A / 方 C）。完整中文流程见 [`使用说明.md`](使用说明.md)。
 
@@ -54,19 +54,19 @@ python make_firmware.py --mode B --radius 12   # 非交互
 python make_firmware.py --mode B --radius f0.10   # 按网页读数换算半径
 ```
 
-产物落 `dist/`，命名 `bruce_pvt_<模式>-r<半径>_stadia.bin`。工具先校验原厂镜像 SHA-256，模式超限在编译前拦下；无工具链时回退 WSL。几何对照与 C 方案阻塞点分析见 `docs/项目全景与选型对比.md` 12.6 节。
+产物落 `dist/`，命名 `bruce_pvt_<模式>-r<半径>_stadia.bin`。工具先校验原厂镜像 SHA-256，模式超限在编译前拦下；无工具链时回退 WSL。四种模式为何都能塞进 2112 B 的 payload 孔（三张原厂表改为引用 flash 地址，省 571 B）见 `docs/项目全景与选型对比.md` 12.6 节。
 
 ## 产物
 
 `bruce_pvt_rate_stadia.rate-b.bin`：RATE-B 镜像（仅回报率、无死区），SHA-256 `d464d3e0…`。
-`dist/` 三个构建产物（r15 死区半径）：
+`dist/` 四个构建产物（r15 死区半径）：
 
 | 文件 | 方案 | SHA-256 前 16 位 |
 |---|---|---|
-| `dist/bruce_pvt_b-r15_stadia.bin` | B（纯径向，不拉伸），分支引用表版，未刷入 | `26df6c765bdff96f` |
-| `dist/bruce_pvt_c-r15_stadia.bin` | C（方形拉伸），分支引用表版，未刷入 | `93497a2967c5f0d8` |
-| `dist/bruce_pvt_a-r15_stadia.bin` | A（径向+圆拉伸），分支引用表版，未刷入 | `03bbf654e384b458` |
-| `dist/bruce_pvt_none_stadia.bin` | none（摇杆原样），分支引用表版，未刷入 | `1bb67e3512b2ac90` |
+| `dist/bruce_pvt_c-r15_stadia.bin` | C（方形拉伸），当前实机 | `93497a2967c5f0d8` |
+| `dist/bruce_pvt_b-r15_stadia.bin` | B（纯径向，不拉伸） | `26df6c765bdff96f` |
+| `dist/bruce_pvt_a-r15_stadia.bin` | A（径向+圆拉伸），留档 | `03bbf654e384b458` |
+| `dist/bruce_pvt_none_stadia.bin` | none（摇杆原样） | `1bb67e3512b2ac90` |
 
 完整哈希与全部镜像（含上游原厂 / vibfix / xbox）见 `docs/项目全景与选型对比.md` 第十二节末尾的对照表。
 
