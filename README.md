@@ -14,7 +14,7 @@ Google Stadia 手柄（rev. A / PVT 可刷批次）的固件改造与选型研�
 
 蓝牙侧对照：RATE-B 124.6 Hz vs 原厂 vibfix 125.6 Hz，分布形态同构，**补丁对蓝牙零影响**。
 
-在 RATE-B 之上还有一套**可配置摇杆变体**（`rate-firmware/src-dz/` + `make_firmware.py`）：编译期选 `none` / `A` / `B` / `C` 四种摇杆几何，死区半径 0–15 原始计数。有线 `usb_send` 与蓝牙 `ble_send` 两条链路都挂处理钩子，扳机 `[8][9]`、按键、HID 身份、音频描述符都不碰。构建工具是**决策树向导**（是否屏蔽中心 → 半径 → 硬跳变 B / 柔和拉伸 A 或 C），完整流程见 `rate-firmware/使用说明.md`。当前实机是 `B` 方案（纯径向死区、不拉伸，保原厂方形包络与斜率）；`A`（圆拉伸）为留档。四种模式的几何取舍、payload 余量与 C 方案的塞不下问题见 `docs/项目全景与选型对比.md` 12.6 节。
+在 RATE-B 之上还有一套**可配置摇杆变体**（`rate-firmware/src-dz/` + `make_firmware.py`）：编译期选 `none` / `A` / `B` / `C` 四种摇杆几何，死区半径 0–15 原始计数。有线 `usb_send` 与蓝牙 `ble_send` 两条链路都挂处理钩子，扳机 `[8][9]`、按键、HID 身份、音频描述符都不碰。构建工具是**决策树向导**（是否屏蔽中心 → 半径 → 硬跳变 B / 柔和拉伸 A 或 C），完整流程见 `rate-firmware/使用说明.md`。当前实机是 `B` 方案（纯径向死区、不拉伸，保原厂方形包络与斜率）；`A`（圆拉伸）为留档。四种模式的几何取舍、payload 余量与 C 方案的塞不下问题见 `docs/项目全景与选型对比.md` 12.6 节。**想编 `C`（方形拉伸）用分支 [`dz-c-flash-table-ref`](https://github.com/rinkehorb/stadia-rate-firmware/tree/dz-c-flash-table-ref)**：该分支把三张原厂配置描述符表改为直接引用 flash 地址，payload 省 571 B，`C` 可构建；主分支保持内嵌表的已验证行为，`C` 在主分支超 74 B 编不出。分支版运行时取表尚未实机复核。
 
 ## 这是什么，不是什么
 
