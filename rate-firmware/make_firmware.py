@@ -14,7 +14,7 @@ Decision tree (interactive wizard)
           a) Hard snap  -> B: plain dead zone, raw passes through, keeps stock square.
           b) Smooth ramp -> stretch to restore travel:
                  round  envelope -> A (corners rounded off)
-                 square envelope -> C (over size limit, unavailable)
+                 square envelope -> C (square stretch, keeps diagonal)
 
 Dead zone radius: 0..15 raw counts inside which the stick is treated as centred.
 Ignored for mode ``none``. Use ``f<fraction>`` to convert a Web Gamepad axis
@@ -64,14 +64,14 @@ MODES = {
     "none": "passthrough, no stick processing",
     "B": "hard snap: plain dead zone, raw passes through, keeps stock square",
     "A": "smooth ramp: dead zone + round envelope stretch",
-    "C": "smooth ramp: dead zone + square envelope stretch (over size limit, unavailable)",
+    "C": "smooth ramp: dead zone + square envelope stretch, keeps diagonal",
 }
 
 # Measured payload size (bytes) at radius 15 with zig 0.15.2 -Oz. Radius is a
 # compile-time immediate, so size barely moves with radius. The payload hole is
 # 0x840 (2112) bytes; anything above it is rejected by the linker/checks.
 PAYLOAD_LIMIT = 0x840
-KNOWN_PAYLOAD = {"none": 1914, "B": 1978, "A": 2106, "C": 2186}
+KNOWN_PAYLOAD = {"none": 1343, "B": 1399, "A": 1527, "C": 1607}
 
 WSL_DISTRO = "Ubuntu-24.04"
 # Development-machine WSL paths; override with --wsl-src / --wsl-base if needed.
@@ -207,11 +207,10 @@ def ask_wizard() -> tuple[str, int]:
     # Step 3 (smooth ramp only): round or square envelope.
     print("\nEnvelope shape after stretching:")
     print("  i) Round  - circle stretch, diagonal corners are rounded off  -> A")
-    print("  ii) Square - square stretch, diagonal kept                      -> C (unavailable)")
+    print("  ii) Square - square stretch, diagonal kept                      -> C")
     shape = input("envelope [i/ii, default i]: ").strip().lower() or "i"
     if shape == "ii":
-        print("  Square (C) currently exceeds the payload size limit; using round (A) instead.")
-        return "A", radius
+        return "C", radius
     return "A", radius
 
 

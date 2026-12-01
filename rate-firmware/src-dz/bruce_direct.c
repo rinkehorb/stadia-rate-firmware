@@ -179,11 +179,11 @@ static void pick_stock_table(const uint8_t **ptr, uint32_t *size)
     uint8_t fa = flags[SELECTOR_FLAG_A];
     uint8_t fb = flags[SELECTOR_FLAG_B];
     if (fa == 0) {
-        *ptr = stock_config_80;  *size = sizeof stock_config_80;
+        *ptr = (const uint8_t *)STOCK_CONFIG_80_ADDR;   *size = STOCK_CONFIG_80_LEN;
     } else if (fb == 0) {
-        *ptr = stock_config_204; *size = sizeof stock_config_204;
+        *ptr = (const uint8_t *)STOCK_CONFIG_204_ADDR; *size = STOCK_CONFIG_204_LEN;
     } else {
-        *ptr = stock_config_287; *size = sizeof stock_config_287;
+        *ptr = (const uint8_t *)STOCK_CONFIG_287_ADDR; *size = STOCK_CONFIG_287_LEN;
     }
 }
 
