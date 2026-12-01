@@ -10,13 +10,13 @@ Decision tree (interactive wizard)
 ----------------------------------
 1) Block centre drift with a dead zone?
    no  -> none: passthrough, stock envelope and slope; only rate ladder + rumble fix.
-   yes -> pick radius 0..15, then:
+   yes -> pick radius 0..20, then:
           a) Hard snap  -> B: plain dead zone, raw passes through, keeps stock square.
           b) Smooth ramp -> stretch to restore travel:
                  round  envelope -> A (corners rounded off)
                  square envelope -> C (over size limit, unavailable)
 
-Dead zone radius: 0..15 raw counts inside which the stick is treated as centred.
+Dead zone radius: 0..20 raw counts inside which the stick is treated as centred.
 Ignored for mode ``none``. Use ``f<fraction>`` to convert a Web Gamepad axis
 reading in [-1, 1]: count = round(|fraction| * 127).
 
@@ -168,13 +168,13 @@ def _ask_yes_no(prompt: str, default: bool) -> bool:
 
 
 def ask_radius() -> int:
-    """Dead zone radius 0..15.
+    """Dead zone radius 0..20.
 
     Accepts a raw count (e.g. ``13``), or ``f<fraction>`` where fraction is the
     Web Gamepad axis reading in [-1, 1]; the count is round(|fraction| * 127).
     """
     while True:
-        raw = input("dead zone radius 0..15 (or f<web-axis>, e.g. f0.10) [default 15]: ").strip() or "15"
+        raw = input("dead zone radius 0..20 (or f<web-axis>, e.g. f0.10) [default 15]: ").strip() or "15"
         try:
             if raw.lower().startswith("f"):
                 frac = float(raw[1:])
@@ -184,9 +184,9 @@ def ask_radius() -> int:
         except ValueError:
             print("  invalid number")
             continue
-        if 0 <= val <= 15:
+        if 0 <= val <= 20:
             return val
-        print("  must be 0..15 (or fraction that maps into 0..15)")
+        print("  must be 0..20 (or fraction that maps into 0..20)")
 
 
 def ask_wizard() -> tuple[str, int]:
@@ -227,7 +227,7 @@ def main() -> int:
     parser.add_argument("--base", help="unmodified retail image")
     parser.add_argument("--output", help="output firmware .bin")
     parser.add_argument("--mode", choices=sorted(MODES))
-    parser.add_argument("--radius", type=int, choices=range(0, 16))
+    parser.add_argument("--radius", type=int, choices=range(0, 21))
     parser.add_argument("--builder", choices=["auto", "local", "wsl"], default="auto")
     parser.add_argument("--wsl-src", default=WSL_SRC_EXT)
     parser.add_argument("--wsl-base", default=WSL_BASE_DEFAULT)
@@ -239,8 +239,8 @@ def main() -> int:
         radius = args.radius if args.radius is not None else (0 if mode == "none" else ask_radius())
     else:
         mode, radius = ask_wizard()
-    if not 0 <= radius <= 15:
-        parser.error("radius must be 0..15")
+    if not 0 <= radius <= 20:
+        parser.error("radius must be 0..20")
 
     base = find_retail(args.base)
     verify_retail(base)

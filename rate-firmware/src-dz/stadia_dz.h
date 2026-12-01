@@ -37,7 +37,7 @@ enum {
 #define STADIA_DZ_MODE 1
 #endif
 
-// Radial dead zone in raw report counts (0..15). Radius at which the stick is
+// Radial dead zone in raw report counts (0..20). Radius at which the stick is
 // treated as fully deflected.
 #ifndef STADIA_DZ_RADIUS
 #define STADIA_DZ_RADIUS 15
